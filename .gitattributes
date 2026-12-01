@@ -1,0 +1,4 @@
+# Les scripts et fichiers de configuration du VPS (Linux) doivent garder des fins de ligne Unix.
+*.sh            text eol=lf
+deploy/*.conf   text eol=lf
+deploy/*.service text eol=lf

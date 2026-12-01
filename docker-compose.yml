@@ -1,0 +1,18 @@
+# PostgreSQL pour le développement local.
+# Démarrer : docker compose up -d      Arrêter : docker compose down
+# Les données sont gardées dans le volume « emis-pgdata » (elles survivent à un arrêt).
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: emis
+      POSTGRES_USER: emis
+      POSTGRES_PASSWORD: emis-local-dev   # mot de passe de développement uniquement
+    ports:
+      - "127.0.0.1:5432:5432"             # accessible seulement depuis cet ordinateur
+    volumes:
+      - emis-pgdata:/var/lib/postgresql/data
+
+volumes:
+  emis-pgdata:

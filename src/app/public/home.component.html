@@ -1,0 +1,225 @@
+<!-- ACCUEIL -->
+<section id="accueil" class="hero" [class.has-photo]="images.hero"
+         [style.background-image]="images.hero ? 'url(' + images.hero + ')' : null">
+  <div class="wrap hero-in">
+    <div class="hero-text">
+      <p class="eyebrow"><span class="dot"></span> Depuis {{ company.founded }} · Sfax, Tunisie</p>
+      <h1>Solutions électriques globales et <em>process avicoles</em></h1>
+      <p class="lead">Étude, installation et maintenance électrique, photovoltaïque et cartes électroniques, partout en Tunisie.</p>
+      <div class="actions">
+        <a class="btn btn-primary" routerLink="/devis">Demander un devis <app-icon name="arrow" [size]="18" /></a>
+        <a class="btn btn-ghost" [href]="tel(company.tel)"><app-icon name="phone" [size]="18" /> {{ company.tel }}</a>
+      </div>
+    </div>
+
+    @if (!images.hero) {
+      <!-- Schéma unifilaire : une source, un jeu de barres, quatre départs -->
+      <svg class="diagram" viewBox="0 0 400 320" role="img"
+           aria-label="Schéma d’une alimentation électrique reliée à nos quatre métiers">
+        <circle cx="200" cy="34" r="24" class="load" />
+        <path d="M205 20 191 38h8l-4 15 15-20h-8z" fill="#e5202e" />
+
+        <line x1="200" y1="58" x2="200" y2="118" class="wire" />
+        <line x1="200" y1="58" x2="200" y2="118" class="flow" />
+        <line x1="50" y1="118" x2="350" y2="118" class="bus" />
+
+        @for (s of services; track s.id; let i = $index) {
+          <line [attr.x1]="50 + i * 100" y1="118" [attr.x2]="50 + i * 100" y2="230" class="wire" />
+          <line [attr.x1]="50 + i * 100" y1="118" [attr.x2]="50 + i * 100" y2="230" class="flow" />
+          <rect [attr.x]="5 + i * 100" y="230" width="90" height="64" rx="10" class="load" />
+          <text [attr.x]="50 + i * 100" y="258" class="letter">{{ s.letter }}</text>
+          <text [attr.x]="50 + i * 100" y="280" class="label">{{ s.short }}</text>
+        }
+      </svg>
+    }
+  </div>
+
+  <div class="wrap">
+    <ul class="figures">
+      <li><strong>{{ year - company.founded }}+</strong><span>ans d’expérience</span></li>
+      <li><strong>{{ referenceCount }}+</strong><span>clients</span></li>
+      <li><strong>24/7</strong><span>dépannage</span></li>
+      <li><strong>100 %</strong><span>Tunisie</span></li>
+    </ul>
+  </div>
+</section>
+
+<!-- À PROPOS -->
+<section id="a-propos" class="section section-mist">
+  <div class="wrap about">
+    <div>
+      <header class="sec-head">
+        <p class="kicker">À propos</p>
+        <h2>EMIS, votre partenaire électrique depuis {{ company.founded }}</h2>
+      </header>
+      <p class="about-text">
+        Créée à Sfax en {{ company.founded }}, EMIS est spécialisée dans les solutions électriques
+        globales et les process avicoles. Nos ingénieurs et techniciens interviennent partout
+        en Tunisie, de l’étude à la maintenance.
+      </p>
+      <p class="about-text"><strong>Notre mission :</strong> {{ company.mission }}</p>
+      <ul class="chips" aria-label="Nos valeurs">
+        @for (v of values; track v) { <li>{{ v }}</li> }
+      </ul>
+    </div>
+    @if (images.societe) {
+      <img class="about-photo" [src]="images.societe" alt="L’équipe EMIS" loading="lazy" />
+    } @else {
+      <ul class="acronym" aria-label="Ce que signifie EMIS">
+        <li><span>É</span>lectricité</li>
+        <li><span>M</span>aintenance</li>
+        <li><span>I</span>nstallations</li>
+        <li><span>S</span>ervices</li>
+      </ul>
+    }
+  </div>
+</section>
+
+<!-- MÉTIERS -->
+<section id="metiers" class="section">
+  <div class="wrap">
+    <header class="sec-head">
+      <p class="kicker">Ce que nous faisons</p>
+      <h2>Nos 4 métiers</h2>
+    </header>
+    <ul class="services">
+      @for (s of services; track s.id) {
+        <li class="card">
+          <span class="ico"><app-icon [name]="s.icon" [size]="26" /></span>
+          <span class="big-letter" aria-hidden="true">{{ s.letter }}</span>
+          <h3>{{ s.title }}</h3>
+          <p class="card-sub">{{ s.text }}</p>
+          <ul class="checks">
+            @for (it of s.items; track it) { <li>{{ it }}</li> }
+          </ul>
+        </li>
+      }
+    </ul>
+  </div>
+</section>
+
+<!-- ÉTUDES -->
+<section id="etudes" class="section section-ink">
+  <div class="wrap">
+    <div class="split" [class.no-photo]="!images.etudes">
+      <div>
+        <header class="sec-head">
+          <p class="kicker">Notre point fort</p>
+          <h2>Études & ingénierie</h2>
+          <p class="section-intro">Nous concevons avant d’installer.</p>
+        </header>
+        <ol class="studies">
+          @for (b of studies; track b.title; let i = $index) {
+            <li>
+              <span class="num" aria-hidden="true">0{{ i + 1 }}</span>
+              <div>
+                <h3>{{ b.title }}</h3>
+                <ul class="checks">
+                  @for (it of b.items; track it) { <li>{{ it }}</li> }
+                </ul>
+              </div>
+            </li>
+          }
+        </ol>
+        <p class="motto">Bien concevoir pour bien réaliser.</p>
+      </div>
+      @if (images.etudes) {
+        <img class="split-photo" [src]="images.etudes" alt="Bureau d’études EMIS" loading="lazy" />
+      }
+    </div>
+  </div>
+</section>
+
+<!-- SECTEURS -->
+<section id="secteurs" class="section">
+  <div class="wrap">
+    <header class="sec-head">
+      <p class="kicker">Pour qui</p>
+      <h2>Nos secteurs</h2>
+    </header>
+    <ul class="sectors">
+      @for (s of sectors; track s.title) {
+        <li [class.has-photo]="s.image">
+          @if (s.image) {
+            <img [src]="s.image" [alt]="s.title" loading="lazy" />
+          } @else {
+            <span class="ico"><app-icon [name]="s.icon" [size]="28" /></span>
+          }
+          <div class="sector-txt">
+            <h3>{{ s.title }}</h3>
+            <p>{{ s.text }}</p>
+          </div>
+        </li>
+      }
+    </ul>
+  </div>
+</section>
+
+<app-realisations />
+<app-process />
+
+<!-- POURQUOI -->
+<section id="pourquoi" class="section section-ink">
+  <div class="wrap">
+    <header class="sec-head center">
+      <p class="kicker">Nos engagements</p>
+      <h2>Pourquoi choisir EMIS ?</h2>
+    </header>
+    <ul class="reasons">
+      @for (r of reasons; track r.title) {
+        <li>
+          <span class="ico ico-light"><app-icon [name]="r.icon" [size]="28" /></span>
+          <h3>{{ r.title }}</h3>
+          <p>{{ r.text }}</p>
+        </li>
+      }
+    </ul>
+  </div>
+</section>
+
+<app-references />
+
+<app-offers-teaser />
+
+<!-- CONTACT -->
+<section id="contact" class="section section-mist">
+  <div class="wrap">
+    <header class="sec-head center">
+      <p class="kicker">Contact</p>
+      <h2>Parlez-nous de votre projet</h2>
+      <p class="section-intro">Réponse rapide, devis gratuit. Pour un projet détaillé, utilisez notre <a routerLink="/devis">formulaire de devis complet</a>.</p>
+    </header>
+    <div class="contact">
+      <ul class="infos">
+        <li>
+          <span class="ico"><app-icon name="phone" /></span>
+          <div><small>Téléphone</small><a [href]="tel(company.tel)">{{ company.tel }}</a></div>
+        </li>
+        <li>
+          <span class="ico"><app-icon name="mobile" /></span>
+          <div>
+            <small>Mobiles</small>
+            @for (g of company.gsm; track g) { <a [href]="tel(g)">{{ g }}</a> }
+          </div>
+        </li>
+        <li>
+          <span class="ico"><app-icon name="mail" /></span>
+          <div><small>Email</small><a [href]="'mailto:' + company.email">{{ company.email }}</a></div>
+        </li>
+        <li>
+          <span class="ico"><app-icon name="pin" /></span>
+          <div>
+            <small>Adresse</small>
+            <span>{{ company.address }}</span>
+            <a class="map-link" [href]="mapsUrl" target="_blank" rel="noopener">Voir sur la carte</a>
+          </div>
+        </li>
+        <li>
+          <span class="ico"><app-icon name="fax" /></span>
+          <div><small>Fax</small><span>{{ company.fax }}</span></div>
+        </li>
+      </ul>
+      <div class="form-card"><app-contact /></div>
+    </div>
+  </div>
+</section>

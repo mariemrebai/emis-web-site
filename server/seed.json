@@ -1,0 +1,158 @@
+{
+  "contact": {
+    "tel": "+216 36 43 37 04",
+    "fax": "+216 36 43 37 04",
+    "gsm": [
+      "+216 58 42 22 66",
+      "+216 25 25 22 66"
+    ],
+    "email": "direction.emis@gmail.com",
+    "address": "Route Menzel Chaker Km 8, BP09, Mkz Aloui 3076, Sfax, Tunisie",
+    "linkedin": "https://www.linkedin.com/company/ste-emis/",
+    "facebook": ""
+  },
+  "sectors": [
+    {
+      "title": "Avicole",
+      "text": "Élevages, couvoirs, abattoirs",
+      "icon": "egg"
+    },
+    {
+      "title": "Industrie",
+      "text": "Usines, ateliers",
+      "icon": "factory"
+    },
+    {
+      "title": "Bâtiment",
+      "text": "Bureaux, commerces",
+      "icon": "office"
+    },
+    {
+      "title": "Santé",
+      "text": "Cliniques, laboratoires",
+      "icon": "health"
+    },
+    {
+      "title": "Pétrolier",
+      "text": "Stations, équipements",
+      "icon": "drop"
+    }
+  ],
+  "references": [
+    {
+      "client": "STE Boudabous Frères",
+      "sector": "Avicole",
+      "project": "2 bâtiments de poules pondeuses"
+    },
+    {
+      "client": "STE Gallina",
+      "sector": "Avicole",
+      "project": "Centre de poules pondeuses (6 bâtiments)"
+    },
+    {
+      "client": "STE Hayla Poultry Production",
+      "sector": "Avicole",
+      "project": "2 centres de poules pondeuses (7 bâtiments)"
+    },
+    {
+      "client": "Chahia",
+      "sector": "Avicole",
+      "project": "Automatisation de bâtiments avicoles"
+    },
+    {
+      "client": "Miamy’s",
+      "sector": "Avicole",
+      "project": "Bâtiment d’élevage avicole"
+    },
+    {
+      "client": "Sotupa",
+      "sector": "Avicole",
+      "project": "Automatisation de bâtiments avicoles"
+    },
+    {
+      "client": "El Amen",
+      "sector": "Avicole",
+      "project": "Bâtiments d’élevage automatisés"
+    },
+    {
+      "client": "Sovosud",
+      "sector": "Avicole",
+      "project": "Automatisation de bâtiments avicoles"
+    },
+    {
+      "client": "Big Dutchman (Algérie)",
+      "sector": "Avicole",
+      "project": "Mise en service de bâtiments"
+    },
+    {
+      "client": "Elhana",
+      "sector": "Avicole",
+      "project": "Bâtiments d’élevage et automatisation"
+    },
+    {
+      "client": "Albaytari",
+      "sector": "Avicole",
+      "project": "Bâtiments de pondeuses"
+    },
+    {
+      "client": "SSD",
+      "sector": "Industrie",
+      "project": "Office des Céréales : port de Radès et silos"
+    },
+    {
+      "client": "STPA",
+      "sector": "Industrie",
+      "project": "Automatisation et extension industrielle"
+    },
+    {
+      "client": "GTS",
+      "sector": "Industrie",
+      "project": "Coffret électrique industriel"
+    },
+    {
+      "client": "Charbon Vert",
+      "sector": "Industrie",
+      "project": "Machine d’emballage"
+    },
+    {
+      "client": "Sisra Smaoui",
+      "sector": "Industrie",
+      "project": "Maintenance industrielle"
+    },
+    {
+      "client": "ONAS – Station d’épuration Chotrana",
+      "sector": "Industrie",
+      "project": "Station de traitement des eaux usées"
+    },
+    {
+      "client": "AVA Tunisie",
+      "sector": "Industrie",
+      "project": "Maintenance d’équipements de laboratoire"
+    },
+    {
+      "client": "STE Twins",
+      "sector": "Industrie",
+      "project": "Usine et bureaux"
+    },
+    {
+      "client": "SEMA",
+      "sector": "Bâtiment",
+      "project": "Bâtiments d’élevage"
+    },
+    {
+      "client": "CBS",
+      "sector": "Santé",
+      "project": "Maintenance d’équipements de laboratoire"
+    },
+    {
+      "client": "Polyclinique Riadh",
+      "sector": "Santé",
+      "project": "Maintenance d’équipements électriques"
+    },
+    {
+      "client": "New Park",
+      "sector": "Pétrolier",
+      "project": "Stabilisation de tension"
+    }
+  ]
+}

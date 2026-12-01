@@ -1,0 +1,34 @@
+# Service systemd du site EMIS (installé par install-vps.sh dans /etc/systemd/system/)
+#   État      : systemctl status emis
+#   Journaux  : journalctl -u emis -f
+#   Redémarrer: systemctl restart emis
+[Unit]
+Description=Site EMIS (Node.js + PostgreSQL)
+After=network-online.target postgresql.service
+Wants=network-online.target postgresql.service
+
+[Service]
+Type=simple
+User=emis
+Group=emis
+WorkingDirectory=/opt/emis/app
+EnvironmentFile=/etc/emis/emis.env
+ExecStart=/usr/bin/node server/index.js
+Restart=always
+RestartSec=3
+
+# Durcissement : l'application ne peut rien écrire sur le disque
+# (tout est en base) et ne voit pas le reste du système.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target
