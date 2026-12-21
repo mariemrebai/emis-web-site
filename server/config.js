@@ -41,7 +41,17 @@ module.exports = {
   ADMIN_USER,
   ADMIN_PASSWORD,
   // Copie par email via FormSubmit (laisser vide pour désactiver)
-  NOTIFY_DEVIS: process.env.NOTIFY_DEVIS ?? 'https://formsubmit.co/ajax/direction.emis@gmail.com',
+  NOTIFY_DEVIS: process.env.NOTIFY_DEVIS ?? 'https://formsubmit.co/ajax/direction@emis.tn',
   NOTIFY_RECRUTEMENT: process.env.NOTIFY_RECRUTEMENT ?? 'https://formsubmit.co/ajax/emis-stageetrecrutement@gmail.com',
+  // Envoi des emails par le site lui-même (recommandé). Microsoft 365 : smtp.office365.com, port 587.
+  SMTP_HOST: process.env.SMTP_HOST || '',
+  SMTP_PORT: Number(process.env.SMTP_PORT) || 587,
+  SMTP_USER: process.env.SMTP_USER || '',
+  SMTP_PASS: process.env.SMTP_PASS || '',
+  MAIL_FROM: process.env.MAIL_FROM || '',   // vide : SMTP_USER
+  MAIL_DEVIS: process.env.MAIL_DEVIS || 'direction@emis.tn',
+  MAIL_RECRUTEMENT: process.env.MAIL_RECRUTEMENT || 'emis-stageetrecrutement@gmail.com',
+  // Contact inscrit dans les notifications push (exigé par les services de notification)
+  PUSH_CONTACT: process.env.PUSH_CONTACT || 'mailto:direction@emis.tn',
   STATIC_DIR: path.join(__dirname, '..', 'dist', 'emis-site', 'browser'),
 };

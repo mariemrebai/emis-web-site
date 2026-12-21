@@ -46,7 +46,7 @@ async function tx(fn) {
 const SCHEMA = `
   CREATE TABLE IF NOT EXISTS files (
     id         TEXT PRIMARY KEY,
-    kind       TEXT NOT NULL,              -- 'cv' ou 'logo'
+    kind       TEXT NOT NULL,              -- 'cv', 'logo' ou 'cahier'
     name       TEXT NOT NULL DEFAULT '',   -- nom d'origine du fichier
     mime       TEXT NOT NULL,
     size       INTEGER NOT NULL,
@@ -127,6 +127,22 @@ const SCHEMA = `
 
   CREATE INDEX IF NOT EXISTS applications_status_idx ON applications (status);
   CREATE INDEX IF NOT EXISTS quotes_status_idx ON quotes (status);
+
+  -- Cahier des charges joint à une demande de devis (ajouté après coup aux bases existantes)
+  ALTER TABLE quotes ADD COLUMN IF NOT EXISTS spec_file TEXT NOT NULL DEFAULT '';  -- id dans la table files
+  ALTER TABLE quotes ADD COLUMN IF NOT EXISTS spec_name TEXT NOT NULL DEFAULT '';
+  ALTER TABLE quotes ALTER COLUMN message SET DEFAULT '';
+  -- 'devis' (page Devis) ou 'consultation' (formulaire de la page d'accueil)
+  ALTER TABLE quotes ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'devis';
+
+  -- Appareils inscrits aux notifications push de l'espace admin
+  CREATE TABLE IF NOT EXISTS push_subscriptions (
+    endpoint   TEXT PRIMARY KEY,
+    p256dh     TEXT NOT NULL,
+    auth       TEXT NOT NULL,
+    device     TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
 `;
 
 /** Crée les tables si besoin et remplit le contenu de départ (sauf seed: false). */

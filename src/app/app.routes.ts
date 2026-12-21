@@ -12,6 +12,7 @@ export const routes: Routes = [
     children: [
       { path: '', component: HomeComponent, title: SITE },
       { path: 'offres', loadComponent: () => import('./public/offres-page.component').then((m) => m.OffresPageComponent), title: 'Stages et emplois | EMIS' },
+      { path: 'contact', loadComponent: () => import('./public/contact-page.component').then((m) => m.ContactPageComponent), title: 'Contact | EMIS' },
       { path: 'devis', loadComponent: () => import('./public/devis-page.component').then((m) => m.DevisPageComponent), title: 'Demande de devis gratuit | EMIS' },
     ],
   },
@@ -27,7 +28,7 @@ export const routes: Routes = [
       { path: 'devis', loadComponent: () => import('./admin/quotes-admin.component').then((m) => m.QuotesAdminComponent), title: 'Devis | Admin EMIS' },
       { path: 'references', loadComponent: () => import('./admin/references-admin.component').then((m) => m.ReferencesAdminComponent), title: 'Références | Admin EMIS' },
       { path: 'secteurs', loadComponent: () => import('./admin/sectors-admin.component').then((m) => m.SectorsAdminComponent), title: 'Secteurs | Admin EMIS' },
-      { path: 'coordonnees', loadComponent: () => import('./admin/contact-admin.component').then((m) => m.ContactAdminComponent), title: 'Coordonnées | Admin EMIS' },
+      { path: 'coordonnees', loadComponent: () => import('./admin/contact-admin.component').then((m) => m.ContactAdminComponent), title: 'Coordonnées et logo | Admin EMIS' },
     ],
   },
   { path: '**', redirectTo: '' },

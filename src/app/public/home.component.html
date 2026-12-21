@@ -186,39 +186,11 @@
   <div class="wrap">
     <header class="sec-head center">
       <p class="kicker">Contact</p>
-      <h2>Parlez-nous de votre projet</h2>
-      <p class="section-intro">Réponse rapide, devis gratuit. Pour un projet détaillé, utilisez notre <a routerLink="/devis">formulaire de devis complet</a>.</p>
+      <h2>Demande de consultation</h2>
+      <p class="section-intro">Une question, un conseil technique, un dépannage ? Écrivez-nous, un technicien EMIS vous répond rapidement. Pour chiffrer un projet, utilisez notre <a routerLink="/devis">formulaire de devis</a>.</p>
     </header>
     <div class="contact">
-      <ul class="infos">
-        <li>
-          <span class="ico"><app-icon name="phone" /></span>
-          <div><small>Téléphone</small><a [href]="tel(company.tel)">{{ company.tel }}</a></div>
-        </li>
-        <li>
-          <span class="ico"><app-icon name="mobile" /></span>
-          <div>
-            <small>Mobiles</small>
-            @for (g of company.gsm; track g) { <a [href]="tel(g)">{{ g }}</a> }
-          </div>
-        </li>
-        <li>
-          <span class="ico"><app-icon name="mail" /></span>
-          <div><small>Email</small><a [href]="'mailto:' + company.email">{{ company.email }}</a></div>
-        </li>
-        <li>
-          <span class="ico"><app-icon name="pin" /></span>
-          <div>
-            <small>Adresse</small>
-            <span>{{ company.address }}</span>
-            <a class="map-link" [href]="mapsUrl" target="_blank" rel="noopener">Voir sur la carte</a>
-          </div>
-        </li>
-        <li>
-          <span class="ico"><app-icon name="fax" /></span>
-          <div><small>Fax</small><span>{{ company.fax }}</span></div>
-        </li>
-      </ul>
+      <app-contact-infos />
       <div class="form-card"><app-contact /></div>
     </div>
   </div>

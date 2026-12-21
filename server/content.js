@@ -7,6 +7,15 @@ const { HttpError, bad, str, intId, ah } = require('./http');
 
 const ICONS = ['egg', 'factory', 'office', 'health', 'drop', 'bolt', 'wrench', 'building', 'chip', 'sun', 'board', 'shield', 'user', 'clock', 'pin'];
 const httpsUrl = (v) => { const s = str(v, 300); return /^https:\/\/\S+$/i.test(s) ? s : ''; };
+/** Emplacement sur la carte : lien Google Maps, ou coordonnées GPS « 34.79, 10.61 » transformées en lien. */
+function mapUrl(v) {
+  const s = str(v, 500);
+  if (!s) return '';
+  const gps = s.match(/^(-?\d{1,2}(?:\.\d+)?)\s*[,;]\s*(-?\d{1,3}(?:\.\d+)?)$/);
+  if (gps) return `https://www.google.com/maps/search/?api=1&query=${gps[1]},${gps[2]}`;
+  if (/^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|maps\.google\.[a-z.]+|(www\.)?google\.[a-z.]+\/maps)\S*$/i.test(s)) return s;
+  bad('Emplacement : collez un lien Google Maps (https://maps.app.goo.gl/…) ou des coordonnées GPS (ex. 34.7955, 10.6120).');
+}
 
 // Pas de SVG : il pourrait contenir du code
 const LOGO_TYPES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' };
@@ -28,6 +37,16 @@ const listSectors = () => db.all('SELECT id, title, text, icon, position FROM se
 const logoUrl = (r) => ({ ...r, logo: r.logo ? `uploads/logos/${r.logo}` : '' });
 const listRefs = async () => (await db.all('SELECT id, client, sector, project, logo, position FROM client_refs ORDER BY position, id')).map(logoUrl);
 
+/* Logo du site et icône de l'onglet, remplaçables depuis l'admin (vide = fichiers d'origine du site) */
+const BRAND = { logo: 'site_logo', icon: 'site_icon' };
+async function getBrand() {
+  const rows = await db.all(`SELECT key, value FROM settings WHERE key IN ('site_logo', 'site_icon')`);
+  const b = { logo: '', icon: '' };
+  for (const r of rows) if (r.value?.id) b[r.key === 'site_logo' ? 'logo' : 'icon'] = `uploads/logos/${r.value.id}`;
+  return b;
+}
+const brandKey = (which) => BRAND[which] || bad('Élément inconnu.');
+
 /** Enregistre un nouvel ordre d'affichage à partir d'une liste d'ids. */
 async function reorder(table, ids) {
   if (!Array.isArray(ids) || ids.length > 1000) bad('Liste invalide.');
@@ -47,8 +66,8 @@ function register(app, admin) {
   // Tout le contenu modifiable, en un seul appel pour le site public
   app.get('/api/site', ah(async (req, res) => {
     res.set('Cache-Control', 'no-cache');
-    const [contact, sectors, references] = await Promise.all([getContact(), listSectors(), listRefs()]);
-    res.json({ contact, sectors, references });
+    const [contact, sectors, references, brand] = await Promise.all([getContact(), listSectors(), listRefs(), getBrand()]);
+    res.json({ contact, sectors, references, brand });
   }));
 
   /* --- Coordonnées --- */
@@ -58,6 +77,8 @@ function register(app, admin) {
     const c = {
       tel: str(b.tel, 40), fax: str(b.fax, 40), email: str(b.email, 160), address: str(b.address, 300),
       gsm: (Array.isArray(b.gsm) ? b.gsm : []).map((g) => str(g, 40)).filter(Boolean).slice(0, 5),
+      hours: str(b.hours, 300),
+      map: mapUrl(b.map),
       linkedin: httpsUrl(b.linkedin), facebook: httpsUrl(b.facebook),
     };
     if (!c.tel || !c.email || !c.address) bad('Téléphone, email et adresse sont obligatoires.');
@@ -66,6 +87,29 @@ function register(app, admin) {
     await db.run(`INSERT INTO settings (key, value) VALUES ('contact', $1)
       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, [JSON.stringify(c)]);
     res.json(c);
+  }));
+
+  /* --- Logo du site et icône de l'onglet --- */
+  admin.get('/brand', ah(async (req, res) => res.json(await getBrand())));
+  admin.put('/brand/:which', withLogo, ah(async (req, res) => {
+    const key = brandKey(req.params.which);
+    if (!req.file) bad('Choisissez une image.');
+    await db.tx(async (q) => {
+      const cur = await q.one('SELECT value FROM settings WHERE key = $1 FOR UPDATE', [key]);
+      await db.deleteFile(q, cur?.value?.id);
+      const id = await db.saveFile(q, 'logo', req.file);
+      await q.run(`INSERT INTO settings (key, value) VALUES ($1, $2)
+        ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, [key, JSON.stringify({ id })]);
+    });
+    res.json(await getBrand());
+  }));
+  admin.delete('/brand/:which', ah(async (req, res) => {
+    const key = brandKey(req.params.which);
+    await db.tx(async (q) => {
+      const cur = await q.one('DELETE FROM settings WHERE key = $1 RETURNING value', [key]);
+      await db.deleteFile(q, cur?.value?.id);
+    });
+    res.json(await getBrand());
   }));
 
   /* --- Secteurs --- */

@@ -28,9 +28,13 @@ import { SiteService } from '../core/site.service';
 
           <div class="direct">
             <h3>Besoin urgent ?</h3>
-            <p>Dépannage 24h/24, 7j/7 : appelez-nous directement.</p>
+            <p>Aux horaires du bureau, appelez notre téléphone fixe :</p>
+            @if (hours.length) { <p class="hours">@for (h of hours; track $index) { <span>{{ h }}</span> }</p> }
             <a class="btn btn-primary" [href]="tel(company.tel)"><app-icon name="phone" [size]="18" /> {{ company.tel }}</a>
-            @for (g of company.gsm; track g) { <a class="gsm" [href]="tel(g)">{{ g }}</a> }
+            @if (company.gsm.length) {
+              <p class="after">En dehors des horaires, pour une urgence :</p>
+              @for (g of company.gsm; track g) { <a class="gsm" [href]="tel(g)"><app-icon name="mobile" [size]="16" /> {{ g }}</a> }
+            }
           </div>
         </aside>
 
@@ -54,13 +58,17 @@ import { SiteService } from '../core/site.service';
     .direct { margin-top: 2rem; background: var(--ink); color: #cdd8f5; border-radius: var(--radius); padding: 1.5rem; }
     .direct h3 { color: #fff; font-size: 1.2rem; }
     .direct p { margin: .4rem 0 1rem; }
-    .gsm { display: block; margin-top: .6rem; color: #fff; font-weight: 600; text-decoration: none; }
+    .direct p.after { margin: 1.2rem 0 0; }
+    .direct .hours { margin: -.6rem 0 1rem; font-size: .9rem; color: #9fb0dc; }
+    .direct .hours span { display: block; }
+    .gsm { display: flex; align-items: center; gap: .4rem; margin-top: .6rem; color: #fff; font-weight: 600; text-decoration: none; }
     .hint { color: var(--muted); margin-top: .4rem; font-size: .95rem; }
   `,
 })
 export class DevisPageComponent {
   private site = inject(SiteService);
   get company() { return this.site.company(); }
+  get hours() { return (this.company.hours || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean); }
   readonly steps = STEPS;
   tel(n: string) { return 'tel:' + n.replace(/\s/g, ''); }
 }

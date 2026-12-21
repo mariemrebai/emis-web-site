@@ -6,6 +6,8 @@ import { IconComponent } from './icon.component';
 import { SiteService } from '../core/site.service';
 
 type Status = 'idle' | 'sending' | 'sent' | 'error';
+/** Adresse d'un profil LinkedIn (linkedin.com ou xx.linkedin.com) */
+const LINKEDIN_URL = /^https?:\/\/([a-z0-9-]+\.)?linkedin\.com\/\S*$/i;
 const MAX_CV = 5 * 1024 * 1024;
 const CV_EXT = /\.(pdf|docx?|jpe?g|png)$/i;
 
@@ -18,10 +20,15 @@ const CV_EXT = /\.(pdf|docx?|jpe?g|png)$/i;
         <p class="kicker">Rejoignez-nous</p>
         <h1>Stage & recrutement</h1>
         <p class="page-intro">Étudiants, techniciens, ingénieurs : construisons ensemble les installations de demain. Consultez nos offres ou envoyez une candidature spontanée.</p>
+        <ul class="hero-tags">
+          <li><app-icon name="user" [size]="16" /> Stages</li>
+          <li><app-icon name="briefcase" [size]="16" /> Emplois</li>
+          <li><app-icon name="mail" [size]="16" /> Candidature spontanée</li>
+        </ul>
       </div>
     </section>
 
-    <section class="section section-ink">
+    <section class="section section-mist">
       <div class="wrap layout">
         <div>
           @if (loading()) {
@@ -63,10 +70,27 @@ const CV_EXT = /\.(pdf|docx?|jpe?g|png)$/i;
             </ul>
           } @else {
             <div class="empty">
-              <h2>Pas d’offre en ce moment</h2>
-              <p>Nous recevons toujours avec plaisir les candidatures spontanées, pour un stage ou un emploi.</p>
+              <span class="empty-ico"><app-icon name="briefcase" [size]="24" /></span>
+              <div>
+                <h2>Pas d’offre en ce moment</h2>
+                <p>Nous recevons toujours avec plaisir les candidatures spontanées, pour un stage ou un emploi : remplissez le formulaire.</p>
+              </div>
             </div>
           }
+
+          <h2 class="block-title">Pourquoi rejoindre EMIS ?</h2>
+          <ul class="perks">
+            @for (p of perks; track p.title) {
+              <li><span class="perk-ico"><app-icon [name]="p.icon" [size]="20" /></span><div><strong>{{ p.title }}</strong><p>{{ p.text }}</p></div></li>
+            }
+          </ul>
+
+          <h2 class="block-title">Comment ça se passe</h2>
+          <ol class="steps">
+            <li><span>1</span><div><strong>Vous postulez</strong><p>Formulaire ci-contre, avec votre CV.</p></div></li>
+            <li><span>2</span><div><strong>Nous étudions</strong><p>Votre profil est lu par l’équipe EMIS.</p></div></li>
+            <li><span>3</span><div><strong>Nous vous rappelons</strong><p>Pour un entretien si votre profil correspond.</p></div></li>
+          </ol>
 
           @if (company.social.linkedin || company.social.facebook) {
             <div class="share">
@@ -137,13 +161,14 @@ const CV_EXT = /\.(pdf|docx?|jpe?g|png)$/i;
                 <input id="r-periode" formControlName="period" placeholder="Ex. : juillet – août 2026" />
               }
 
-              <label for="r-cv">Votre CV (PDF, Word ou photo, 5 Mo max.)</label>
+              <label for="r-cv">Votre CV * (PDF, Word ou photo, 5 Mo max.)</label>
               <input id="r-cv" #cvInput type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" (change)="onFile($event)" />
               @if (fileError()) { <p class="err">{{ fileError() }}</p> }
+              @else if (cvMissing()) { <p class="err">Joignez votre CV.</p> }
 
-              <label for="r-cvlink">… ou un lien vers votre CV</label>
-              <input id="r-cvlink" type="url" formControlName="cv_link" placeholder="Google Drive, LinkedIn…" />
-              @if (f.cv_link.touched && f.cv_link.invalid) { <p class="err">Le lien doit commencer par http:// ou https://</p> }
+              <label for="r-cvlink">Votre profil LinkedIn (facultatif)</label>
+              <input id="r-cvlink" type="url" formControlName="cv_link" placeholder="https://www.linkedin.com/in/votre-nom" />
+              @if (f.cv_link.touched && f.cv_link.invalid) { <p class="err">Indiquez l’adresse de votre profil LinkedIn (https://www.linkedin.com/in/…).</p> }
 
               <label for="r-message">Votre motivation (facultatif)</label>
               <textarea id="r-message" rows="4" formControlName="message" placeholder="Quelques mots sur votre projet et vos motivations…"></textarea>
@@ -172,42 +197,57 @@ const CV_EXT = /\.(pdf|docx?|jpe?g|png)$/i;
     @media (max-width: 960px) { .layout { grid-template-columns: 1fr; } }
     .apply-card { position: sticky; top: 100px; }
     @media (max-width: 960px) { .apply-card { position: static; } }
-    .state { color: #cdd8f5; }
+    .state { color: var(--muted); }
+    .hero-tags { list-style: none; margin: 1.5rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
+    .hero-tags li { display: inline-flex; align-items: center; gap: .4rem; padding: .4rem .85rem; border-radius: 999px; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .18); color: #fff; font-size: .9rem; font-weight: 500; }
 
     .filters { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.25rem; }
-    .filters button { font: 500 1rem var(--font-body); padding: .5rem 1rem; border: 1px solid rgba(255, 255, 255, .25); border-radius: 999px; background: transparent; color: #fff; cursor: pointer; }
-    .filters button span { color: var(--sky); font-size: .85rem; margin-left: .2rem; }
-    .filters button.on { background: #fff; color: var(--ink); }
-    .filters button.on span { color: var(--blue); }
+    .filters button { font: 500 .95rem var(--font-body); padding: .45rem 1rem; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--ink); cursor: pointer; }
+    .filters button span { color: var(--muted); font-size: .85rem; margin-left: .2rem; }
+    .filters button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+    .filters button.on span { color: var(--sky); }
 
     .offers { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
-    .offers li, .empty { background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .12); border-radius: var(--radius); padding: 1.4rem; scroll-margin-top: 100px; transition: border-color .2s; }
-    .offers li.selected { border-color: var(--sky); }
+    .offers li, .empty { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 1.4rem; scroll-margin-top: 100px; transition: border-color .2s, box-shadow .2s; }
+    .offers li:hover { box-shadow: 0 12px 30px rgba(10, 30, 79, .1); }
+    .offers li.selected { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(35, 80, 216, .15); }
     .top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
-    .date { font-size: .85rem; color: var(--sky); }
-    .type { display: inline-block; font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: .2rem .6rem; border-radius: 999px; background: var(--red); color: #fff; }
-    .type.job { background: #3ddc84; color: var(--ink); }
-    .offers h2, .empty h2 { color: #fff; font-size: 1.3rem; font-weight: 700; margin-top: .6rem; max-width: none; }
+    .date { font-size: .85rem; color: var(--muted); }
+    .type { display: inline-block; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: .22rem .65rem; border-radius: 999px; background: #fde8ea; color: #b3121d; }
+    .type.job { background: #e3f8ec; color: #11733f; }
+    .offers h2, .empty h2 { color: var(--ink); font-size: 1.25rem; font-weight: 700; margin-top: .6rem; max-width: none; }
+    .empty { display: flex; gap: 1rem; align-items: flex-start; border-left: 4px solid var(--red); }
     .empty h2 { margin-top: 0; }
-    .offers h3 { font-size: 1rem; margin-top: 1rem; color: #fff; }
-    .meta { display: flex; align-items: center; gap: .3rem; color: var(--sky) !important; font-size: .95rem; margin-top: .3rem; }
-    .txt { white-space: pre-line; margin-top: .3rem; }
-    .empty p { margin-top: .4rem; }
+    .empty p { margin-top: .35rem; color: var(--muted); }
+    .empty-ico { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 12px; background: #fde8ea; color: var(--red); }
+    .offers h3 { font-size: 1rem; margin-top: 1rem; color: var(--ink); }
+    .meta { display: flex; align-items: center; gap: .3rem; color: var(--muted); font-size: .95rem; margin-top: .3rem; }
+    .txt { white-space: pre-line; margin-top: .3rem; color: var(--text); }
     .acts { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; }
     .apply, .ghost { border-radius: 10px; padding: .6rem 1.2rem; font: 600 .95rem var(--font-body); cursor: pointer; }
-    .apply { background: #fff; color: var(--ink); border: 0; }
-    .apply:hover { background: var(--mist); }
-    .ghost { background: transparent; color: #fff; border: 1px solid rgba(255, 255, 255, .3); }
-    .ghost:hover { background: rgba(255, 255, 255, .1); }
-    .share { margin-top: 1.5rem; }
-    .share p { font-weight: 600; }
-    .share-btns { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }
-    .share-btns a { display: inline-flex; align-items: center; gap: .45rem; padding: .55rem .95rem; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .25); color: #fff; text-decoration: none; font-weight: 600; font-size: .95rem; transition: background .15s; }
-    .share-btns a:hover { background: rgba(255, 255, 255, .1); }
-    .share-btns a.follow { background: #fff; color: var(--ink); border-color: #fff; }
-    .share-btns a.follow:hover { background: var(--mist); }
+    .apply { background: var(--red); color: #fff; border: 0; }
+    .apply:hover { background: #c4131f; }
+    .ghost { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+    .ghost:hover { border-color: var(--blue); }
 
-    .form-card { color: var(--text); border: 0; box-shadow: 0 24px 60px rgba(0, 0, 0, .3); }
+    .block-title { margin: 2.25rem 0 1rem; font-size: 1.3rem; font-weight: 800; color: var(--ink); }
+    .perks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+    @media (max-width: 600px) { .perks { grid-template-columns: 1fr; } }
+    .perks li { display: flex; gap: .85rem; align-items: flex-start; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem; }
+    .perk-ico { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 10px; background: #e3ebff; color: var(--blue); }
+    .perks strong, .steps strong { color: var(--ink); }
+    .perks p, .steps p { color: var(--muted); font-size: .9rem; margin-top: .15rem; }
+    .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+    .steps li { display: flex; gap: .85rem; align-items: center; }
+    .steps li > span { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--ink); color: #fff; font-weight: 700; }
+
+    .share { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+    .share p { font-weight: 600; color: var(--ink); }
+    .share-btns { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }
+    .share-btns a { display: inline-flex; align-items: center; gap: .45rem; padding: .55rem .95rem; border-radius: 10px; text-decoration: none; font-weight: 600; font-size: .95rem; transition: background .15s; background: #0a66c2; color: #fff; }
+    .share-btns a:hover { background: #084e96; }
+
+    .form-card { color: var(--text); border: 1px solid var(--line); border-top: 4px solid var(--red); box-shadow: 0 20px 50px rgba(10, 30, 79, .12); }
     .form-card :focus-visible { outline-color: var(--blue); }
     form { display: grid; gap: .4rem; }
     form h3 { color: var(--ink); font-size: 1.35rem; font-weight: 800; }
@@ -216,7 +256,9 @@ const CV_EXT = /\.(pdf|docx?|jpe?g|png)$/i;
     @media (max-width: 520px) { .row { grid-template-columns: 1fr; } }
     label { font-weight: 600; color: var(--ink); margin-top: .8rem; font-size: .95rem; }
     input, select, textarea { font: inherit; padding: .75rem .9rem; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--text); width: 100%; transition: border-color .15s, box-shadow .15s; }
-    input[type=file] { padding: .6rem; background: var(--mist); }
+    input[type=file] { padding: .55rem; background: var(--mist); border-style: dashed; cursor: pointer; color: var(--muted); }
+    input[type=file]::file-selector-button { margin-right: .8rem; padding: .5rem 1rem; border: 0; border-radius: 8px; background: var(--ink); color: #fff; font: 600 .9rem var(--font-body); cursor: pointer; }
+    input[type=file]::file-selector-button:hover { background: var(--blue); }
     input:focus, select:focus, textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 4px rgba(35, 80, 216, .12); outline: none; }
     input::placeholder { color: #9aa4bf; }
     .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
@@ -243,6 +285,12 @@ export class OffresPageComponent {
   private site = inject(SiteService);
   get company() { return this.site.company(); }
   readonly spaces = /\s/g;
+  readonly perks = [
+    { icon: 'bolt', title: 'Des projets concrets', text: 'Installations électriques, automatismes, photovoltaïque, bâtiments avicoles.' },
+    { icon: 'user', title: 'Un encadrement terrain', text: 'Vous apprenez aux côtés de techniciens et d’ingénieurs expérimentés.' },
+    { icon: 'factory', title: 'Des secteurs variés', text: 'Industrie, élevage avicole, bâtiment, santé, pétrolier.' },
+    { icon: 'pin', title: 'Basés à Sfax', text: 'Des chantiers partout en Tunisie.' },
+  ];
   readonly offers = signal<Offer[]>([]);
   readonly loading = signal(true);
   readonly loadError = signal(false);
@@ -258,6 +306,8 @@ export class OffresPageComponent {
   readonly sentName = signal('');
   readonly error = signal('');
   readonly fileError = signal('');
+  /** CV non joint, après une tentative d'envoi */
+  readonly cvMissing = signal(false);
   private file: File | null = null;
   private readonly formCard = viewChild<ElementRef<HTMLElement>>('formCard');
   private readonly cvInput = viewChild<ElementRef<HTMLInputElement>>('cvInput');
@@ -271,7 +321,7 @@ export class OffresPageComponent {
     phone: ['', Validators.required],
     education: ['', Validators.required],
     period: [''],
-    cv_link: ['', Validators.pattern(/^https?:\/\/\S+$/i)],
+    cv_link: ['', Validators.pattern(LINKEDIN_URL)], // profil LinkedIn (facultatif)
     message: [''],
     site: [''], // piège à robots
   });
@@ -329,11 +379,15 @@ export class OffresPageComponent {
     if (!f) return;
     if (!CV_EXT.test(f.name)) this.fileError.set('Format accepté : PDF, Word, JPG ou PNG.');
     else if (f.size > MAX_CV) this.fileError.set('Le fichier dépasse 5 Mo.');
-    else this.file = f;
+    else {
+      this.file = f;
+      this.cvMissing.set(false);
+    }
   }
 
   async submit() {
-    if (this.form.invalid || this.fileError()) {
+    this.cvMissing.set(!this.file);
+    if (this.form.invalid || this.fileError() || this.cvMissing()) {
       this.form.markAllAsTouched();
       return;
     }

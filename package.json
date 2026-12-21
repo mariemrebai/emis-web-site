@@ -8,6 +8,7 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "migrate-sqlite": "node server/migrate-sqlite.js",
+    "mail:test": "node -e \"require('./server/mailer').testMail().then((a) => console.log('Email de test envoyé à', a.join(', '))).catch((e) => { console.error('Échec :', e.message); process.exit(1); })\"",
     "db:start": "docker compose up -d",
     "db:stop": "docker compose down"
   },
@@ -21,9 +22,11 @@
     "@angular/router": "^19.2.25",
     "express": "^4.22.3",
     "multer": "^2.5.0",
+    "nodemailer": "^6.10.1",
     "pg": "^8.23.1",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
+    "web-push": "^3.6.7",
     "zone.js": "~0.15.0"
   },
   "devDependencies": {

@@ -98,13 +98,6 @@
 
 /* ---------- Contact ---------- */
 .contact { display: grid; grid-template-columns: .9fr 1.1fr; gap: 2rem; align-items: start; }
-.infos { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
-.infos li { display: flex; gap: 1rem; align-items: flex-start; background: #fff; box-shadow: var(--shadow); border-radius: var(--radius); padding: 1rem 1.1rem; }
-.infos .ico { width: 44px; height: 44px; border-radius: 12px; background: var(--mist); }
-.infos small { display: block; color: var(--muted); font-size: .85rem; }
-.infos div > a, .infos div > span { display: block; color: var(--ink); font-weight: 600; text-decoration: none; }
-.infos div > a:hover { color: var(--blue); }
-.infos .map-link { margin-top: .25rem; font-weight: 500; color: var(--blue); font-size: .95rem; }
 @media (max-width: 860px) { .contact { grid-template-columns: 1fr; } }
 
 .section-intro a { color: var(--blue); font-weight: 600; }

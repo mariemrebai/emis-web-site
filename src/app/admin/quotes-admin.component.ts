@@ -3,7 +3,7 @@ import { Component, computed, effect, inject, input, signal } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { AdminService } from '../core/admin.service';
 import { errorMessage } from '../core/api.service';
-import { QUOTE_STATUS, Quote, QuoteStatus, quoteRef, toDate } from '../core/models';
+import { QUOTE_STATUS, Quote, QuoteKind, QuoteStatus, quoteRef, toDate } from '../core/models';
 import { downloadCsv } from './csv';
 
 @Component({
@@ -12,8 +12,8 @@ import { downloadCsv } from './csv';
   template: `
     <div class="page-head">
       <div>
-        <h1>Demandes de devis</h1>
-        <p class="sub">Demandes reçues depuis le site (page Devis et formulaire de contact).</p>
+        <h1>Devis et consultations</h1>
+        <p class="sub">Demandes de devis (page Devis) et demandes de consultation (formulaire de la page d’accueil).</p>
       </div>
       <button type="button" class="b b-line" (click)="exportCsv()" [disabled]="!filtered().length">Exporter (CSV)</button>
     </div>
@@ -22,6 +22,11 @@ import { downloadCsv } from './csv';
 
     <div class="toolbar">
       <input class="search" type="search" placeholder="Rechercher : nom, société, référence, lieu…" [ngModel]="q()" (ngModelChange)="q.set($event)" aria-label="Rechercher" />
+      <select [ngModel]="kind()" (ngModelChange)="kind.set($event)" aria-label="Type de demande">
+        <option value="">Devis et consultations</option>
+        <option value="devis">Devis seulement</option>
+        <option value="consultation">Consultations seulement</option>
+      </select>
     </div>
     <div class="toolbar chips" role="group" aria-label="Filtrer par statut">
       <button type="button" [class.on]="status() === ''" (click)="status.set('')">Tous <span>{{ items().length }}</span></button>
@@ -40,10 +45,10 @@ import { downloadCsv } from './csv';
               <li>
                 <button type="button" class="item" [class.sel]="selected()?.id === d.id" (click)="select(d)">
                   <div class="item-top">
-                    <strong>{{ ref(d.id) }} · {{ d.name }}</strong>
+                    <strong>{{ ref(d) }} · {{ d.name }}</strong>
                     <span class="badge" [class]="'st-' + d.status">{{ labels[d.status] }}</span>
                   </div>
-                  <p>{{ d.service || 'Service non précisé' }}@if (d.company) { · {{ d.company }} }</p>
+                  <p>@if (d.kind === 'consultation') { <span class="kind">Consultation</span> }{{ d.service || 'Service non précisé' }}@if (d.company) { · {{ d.company }} }@if (d.spec_file) { · 📎 Cahier des charges }</p>
                   <small>{{ date(d.created_at) }}@if (d.location) { · {{ d.location }} }@if (d.amount) { · {{ d.amount }} }</small>
                 </button>
               </li>
@@ -58,8 +63,8 @@ import { downloadCsv } from './csv';
         <section class="box panel">
           <div class="panel-head">
             <div>
-              <h2>{{ ref(d.id) }} · {{ d.name }}</h2>
-              <p class="muted">Reçue le {{ dateTime(d.created_at) }}</p>
+              <h2>{{ ref(d) }} · {{ d.name }}</h2>
+              <p class="muted">{{ d.kind === 'consultation' ? 'Demande de consultation' : 'Demande de devis' }} reçue le {{ dateTime(d.created_at) }}</p>
             </div>
             <button type="button" class="b b-line b-sm" (click)="selected.set(null)">Fermer</button>
           </div>
@@ -74,7 +79,10 @@ import { downloadCsv } from './csv';
             @if (d.deadline) { <dt>Délai</dt><dd>{{ d.deadline }}</dd> }
           </dl>
 
-          <p class="msg">{{ d.message }}</p>
+          @if (d.message) { <p class="msg">{{ d.message }}</p> }
+          @if (d.spec_file) {
+            <p><button type="button" class="b b-line b-sm" (click)="openCahier(d)">Ouvrir le cahier des charges ({{ d.spec_name }})</button></p>
+          }
 
           <div class="two">
             <div>
@@ -102,7 +110,8 @@ import { downloadCsv } from './csv';
       }
     </div>
   `,
-  styles: `.two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; } @media (max-width: 520px) { .two { grid-template-columns: 1fr; } }`,
+  styles: `.kind { display: inline-block; margin-right: .4rem; padding: 0 .45rem; border-radius: 6px; background: #e8eefc; color: var(--blue); font-size: .8rem; font-weight: 600; }
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; } @media (max-width: 520px) { .two { grid-template-columns: 1fr; } }`,
 })
 export class QuotesAdminComponent {
   private admin = inject(AdminService);
@@ -121,6 +130,7 @@ export class QuotesAdminComponent {
   readonly selected = signal<Quote | null>(null);
   readonly q = signal('');
   readonly status = signal<'' | QuoteStatus>('');
+  readonly kind = signal<'' | QuoteKind>('');
   notes = '';
   amount = '';
 
@@ -128,7 +138,8 @@ export class QuotesAdminComponent {
     const q = this.q().trim().toLowerCase();
     return this.items().filter((d) =>
       (!this.status() || d.status === this.status()) &&
-      (!q || [quoteRef(d.id), d.name, d.company, d.phone, d.email, d.service, d.location, d.sector].some((v) => v.toLowerCase().includes(q))));
+      (!this.kind() || d.kind === this.kind()) &&
+      (!q || [quoteRef(d), d.name, d.company, d.phone, d.email, d.service, d.location, d.sector].some((v) => v.toLowerCase().includes(q))));
   });
 
   constructor() {
@@ -176,8 +187,27 @@ export class QuotesAdminComponent {
     }
   }
 
+  async openCahier(d: Quote) {
+    // Ouvre la fenêtre tout de suite (sinon le navigateur la bloque), puis y charge le fichier
+    const win = window.open('', '_blank');
+    try {
+      const blob = await this.admin.cahier(d.id);
+      const url = URL.createObjectURL(blob);
+      if (win) win.location.href = url;
+      else {
+        const link = Object.assign(document.createElement('a'), { href: url, download: d.spec_name || 'cahier-des-charges' });
+        link.click();
+      }
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (e) {
+      win?.close();
+      this.error.set(errorMessage(e, 'Cahier des charges introuvable.'));
+    }
+  }
+
   async remove(d: Quote) {
-    if (!confirm(`Supprimer définitivement la demande ${quoteRef(d.id)} de ${d.name} ?`)) return;
+    const extra = d.spec_file ? ' (et son cahier des charges)' : '';
+    if (!confirm(`Supprimer définitivement la demande ${quoteRef(d)} de ${d.name}${extra} ?`)) return;
     this.busy.set(true);
     try {
       await this.admin.deleteQuote(d.id);
@@ -191,15 +221,16 @@ export class QuotesAdminComponent {
   }
 
   replyLink(d: Quote) {
-    const subject = encodeURIComponent(`Votre demande de devis ${quoteRef(d.id)} – EMIS`);
+    const what = d.kind === 'consultation' ? 'consultation' : 'devis';
+    const subject = encodeURIComponent(`Votre demande de ${what} ${quoteRef(d)} – EMIS`);
     return `mailto:${d.email}?subject=${subject}&body=${encodeURIComponent(`Bonjour ${d.name},\n\n`)}`;
   }
 
   exportCsv() {
-    downloadCsv('devis-emis.csv',
-      ['Référence', 'Date', 'Nom', 'Société', 'Téléphone', 'Email', 'Secteur', 'Service', 'Lieu', 'Délai', 'Statut', 'Montant', 'Message', 'Notes'],
-      this.filtered().map((d) => [quoteRef(d.id), this.dateTime(d.created_at), d.name, d.company, d.phone, d.email, d.sector, d.service,
-        d.location, d.deadline, this.labels[d.status], d.amount, d.message, d.notes]));
+    downloadCsv('devis-consultations-emis.csv',
+      ['Référence', 'Type', 'Date', 'Nom', 'Société', 'Téléphone', 'Email', 'Secteur', 'Service', 'Lieu', 'Délai', 'Statut', 'Montant', 'Message', 'Cahier des charges', 'Notes'],
+      this.filtered().map((d) => [quoteRef(d), d.kind === 'consultation' ? 'Consultation' : 'Devis', this.dateTime(d.created_at), d.name, d.company, d.phone, d.email, d.sector, d.service,
+        d.location, d.deadline, this.labels[d.status], d.amount, d.message, d.spec_name, d.notes]));
   }
 
   date(d: string) { return toDate(d).toLocaleDateString('fr-FR'); }

@@ -2,6 +2,17 @@ import { Component, computed, input } from '@angular/core';
 
 /* Icônes au trait (24 × 24). Ajoutez une entrée ici pour une nouvelle icône. */
 const PATHS: Record<string, string> = {
+  // Espace admin
+  grid: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  briefcase: 'M3 7h18v13H3zM8 7V4h8v3M3 13h18',
+  users: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a6 6 0 0 1 12 0v1M16 3.5a4 4 0 0 1 0 7.5M22 21v-1a6 6 0 0 0-4-5.6',
+  file: 'M14 3H6v18h12V7zM14 3v4h4M9 13h6M9 17h6',
+  award: 'M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM8.5 13.5 7 21l5-3 5 3-1.5-7.5',
+  layers: 'M12 3 2 8l10 5 10-5zM2 16l10 5 10-5M2 12l10 5 10-5',
+  card: 'M3 5h18v14H3zM8 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM5 16a3 3 0 0 1 6 0M14 9h4M14 13h4',
+  bell: 'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',
+  external: 'M14 3h7v7M21 3l-9 9M19 14v6H4V5h6',
+  logout: 'M15 3h5v18h-5M10 17l5-5-5-5M15 12H3',
   bolt: 'M13 2 4 14h7l-1 8 9-12h-7z',
   wrench: 'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z',
   building: 'M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6',

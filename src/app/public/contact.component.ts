@@ -1,4 +1,4 @@
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, ElementRef, inject, input, signal, viewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ApiService, errorMessage } from '../core/api.service';
 import { PROJECTS } from '../company';
@@ -6,11 +6,16 @@ import { SiteService } from '../core/site.service';
 
 type Status = 'idle' | 'sending' | 'sent' | 'error';
 
+/** Formats acceptés pour le cahier des charges (même liste que le serveur). */
+const SPEC_EXT = /\.(pdf|docx?|xlsx?|jpe?g|png|zip)$/i;
+const MAX_SPEC = 10 * 1024 * 1024;
+
 export const DEADLINES = ['Urgent (dépannage)', 'Sous 1 mois', '1 à 3 mois', 'Plus de 3 mois', 'Pas encore défini'];
 
 /**
- * Formulaire de demande de devis, enregistré dans l'espace admin.
- * `detailed` ajoute société, secteur, lieu et délai (page /devis).
+ * Formulaire enregistré dans l'espace admin (Devis et consultations).
+ * - `detailed` (page /devis) : demande de devis, avec société, secteur, lieu, délai et cahier des charges.
+ * - sinon (page d'accueil) : demande de consultation, une question ou un conseil.
  */
 @Component({
   selector: 'app-contact',
@@ -66,9 +71,9 @@ export const DEADLINES = ['Urgent (dépannage)', 'Sous 1 mois', '1 à 3 mois', '
             </div>
           }
           <div [class.full]="!detailed()">
-            <label for="q-service">Service concerné</label>
+            <label for="q-service">{{ detailed() ? 'Service concerné' : 'Sujet de votre demande' }}</label>
             <select id="q-service" formControlName="service">
-              <option value="">Je ne sais pas encore</option>
+              <option value="">{{ detailed() ? 'Je ne sais pas encore' : 'Question générale' }}</option>
               @for (s of services; track s) { <option [value]="s">{{ s }}</option> }
             </select>
           </div>
@@ -90,16 +95,28 @@ export const DEADLINES = ['Urgent (dépannage)', 'Sous 1 mois', '1 à 3 mois', '
           </div>
         }
 
-        <label for="q-message">Votre besoin *</label>
-        <textarea id="q-message" [rows]="detailed() ? 7 : 5" formControlName="message"
-                  [placeholder]="detailed() ? 'Décrivez les travaux : type de bâtiment, puissance, équipements, surface…' : ''"></textarea>
-        @if (f.message.touched && f.message.invalid) { <p class="err">Décrivez votre besoin en quelques mots (10 caractères minimum).</p> }
+        @if (detailed()) {
+          <label for="q-message">Votre besoin *</label>
+          <p class="hint">Décrivez votre besoin, joignez votre cahier des charges, ou les deux.</p>
+          <textarea id="q-message" rows="7" formControlName="message" (input)="needsNeed.set(false)"
+                    placeholder="Décrivez les travaux : type de bâtiment, puissance, équipements, surface…"></textarea>
+
+          <label for="q-cahier">Cahier des charges (PDF, Word, Excel, image ou ZIP, 10 Mo max.)</label>
+          <input id="q-cahier" #specInput type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.zip" (change)="onFile($event)" />
+          @if (fileError()) { <p class="err">{{ fileError() }}</p> }
+          @if (needsNeed()) { <p class="err">Décrivez votre besoin ou joignez votre cahier des charges.</p> }
+        } @else {
+          <label for="q-message">Votre question *</label>
+          <textarea id="q-message" rows="5" formControlName="message" (input)="needsNeed.set(false)"
+                    placeholder="Une question, un conseil, une panne, une visite technique…"></textarea>
+          @if (needsNeed()) { <p class="err">Écrivez votre question en quelques mots.</p> }
+        }
 
         <!-- Piège à robots : champ invisible pour les humains -->
         <input class="hp" type="text" formControlName="site" tabindex="-1" autocomplete="off" aria-hidden="true" />
 
         <button type="submit" [disabled]="status() === 'sending'">
-          {{ status() === 'sending' ? 'Envoi en cours…' : 'Envoyer la demande de devis' }}
+          {{ status() === 'sending' ? 'Envoi en cours…' : (detailed() ? 'Envoyer la demande de devis' : 'Envoyer la demande de consultation') }}
         </button>
 
         @if (status() === 'error') {
@@ -123,6 +140,10 @@ export const DEADLINES = ['Urgent (dépannage)', 'Sous 1 mois', '1 à 3 mois', '
     ::placeholder { color: #9aa4bf; }
     .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
     .err { color: #b3121d; font-size: .95rem; }
+    .hint { color: var(--muted); font-size: .9rem; margin-top: -.2rem; }
+    input[type=file] { padding: .55rem; background: var(--mist); border-style: dashed; cursor: pointer; color: var(--muted); }
+    input[type=file]::file-selector-button { margin-right: .8rem; padding: .5rem 1rem; border: 0; border-radius: 8px; background: var(--ink); color: #fff; font: 600 .9rem var(--font-body); cursor: pointer; }
+    input[type=file]::file-selector-button:hover { background: var(--blue); }
     button[type=submit] { margin-top: 1.2rem; width: 100%; background: var(--red); color: #fff; border: 0; border-radius: 10px; padding: 1rem 1.6rem; box-shadow: 0 8px 24px rgba(229, 32, 46, .3); transition: background .15s, opacity .15s; font: 600 1rem var(--font-body); cursor: pointer; }
     button[type=submit]:hover { background: #c4131f; }
     button[type=submit]:disabled { opacity: .7; cursor: wait; }
@@ -150,6 +171,11 @@ export class ContactComponent {
   readonly sentName = signal('');
   readonly ref = signal('');
   readonly error = signal('');
+  readonly fileError = signal('');
+  /** Ni description ni fichier, après une tentative d'envoi */
+  readonly needsNeed = signal(false);
+  private file: File | null = null;
+  private readonly specInput = viewChild<ElementRef<HTMLInputElement>>('specInput');
 
   readonly form = this.fb.nonNullable.group({
     name: ['', Validators.required],
@@ -160,25 +186,46 @@ export class ContactComponent {
     service: [''],
     location: [''],
     deadline: [''],
-    message: ['', [Validators.required, Validators.minLength(10)]],
+    message: [''],
     site: [''], // piège à robots
   });
 
   get f() { return this.form.controls; }
 
+  onFile(e: Event) {
+    const f = (e.target as HTMLInputElement).files?.[0] ?? null;
+    this.fileError.set('');
+    this.file = null;
+    if (!f) return;
+    if (!SPEC_EXT.test(f.name)) this.fileError.set('Format accepté : PDF, Word, Excel, JPG, PNG ou ZIP.');
+    else if (f.size > MAX_SPEC) this.fileError.set('Le fichier dépasse 10 Mo.');
+    else {
+      this.file = f;
+      this.needsNeed.set(false);
+    }
+  }
+
   async submit() {
-    if (this.form.invalid) {
+    const v = this.form.getRawValue();
+    this.needsNeed.set(!v.message.trim() && !this.file);
+    if (this.form.invalid || this.fileError() || this.needsNeed()) {
       this.form.markAllAsTouched();
       return;
     }
-    const v = this.form.getRawValue();
+    const data = new FormData();
+    for (const [k, val] of Object.entries(v)) data.append(k, val);
+    data.append('kind', this.detailed() ? 'devis' : 'consultation');
+    if (this.file) data.append('cahier', this.file);
     this.status.set('sending');
     try {
-      const r = await this.api.sendQuote(v);
+      const r = await this.api.sendQuote(data);
       this.sentName.set(v.name);
       this.ref.set(r.ref ?? '');
       this.status.set('sent');
       this.form.reset();
+      this.file = null;
+      const input = this.specInput()?.nativeElement;
+      if (input) input.value = '';
     } catch (e) {
       this.error.set(errorMessage(e, 'L’envoi n’a pas abouti.'));
       this.status.set('error');
@@ -190,7 +237,8 @@ export class ContactComponent {
   /* Solution de secours : ouvrir la messagerie avec la demande pré-remplie */
   mailtoLink() {
     const v = this.form.getRawValue();
-    const subject = encodeURIComponent(`Demande de devis – ${v.service || 'EMIS'}`);
+    const what = this.detailed() ? 'devis' : 'consultation';
+    const subject = encodeURIComponent(`Demande de ${what} – ${v.service || 'EMIS'}`);
     const lines = [
       `Nom : ${v.name}`, `Téléphone : ${v.phone}`, `Email : ${v.email}`,
       v.company && `Société : ${v.company}`, v.sector && `Secteur : ${v.sector}`, `Service : ${v.service}`,

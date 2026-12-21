@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { errorMessage } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
-import { IMAGES } from '../company';
+import { SiteService } from '../core/site.service';
 
 @Component({
   selector: 'app-login',
@@ -11,7 +11,7 @@ import { IMAGES } from '../company';
   template: `
     <div class="adm wrap-login">
       <form class="card-login" (ngSubmit)="submit()">
-        @if (logo) { <img [src]="logo" alt="EMIS" class="logo" /> }
+        @if (logo()) { <img [src]="logo()" alt="EMIS" class="logo" /> }
         <h1>Espace administration</h1>
         <p class="sub">Gestion des offres, candidatures et devis.</p>
 
@@ -42,7 +42,7 @@ export class LoginComponent {
   private auth = inject(AuthService);
   private router = inject(Router);
   readonly expire = input<string>();
-  readonly logo = IMAGES.logo;
+  readonly logo = inject(SiteService).logo;
   readonly busy = signal(false);
   readonly error = signal('');
   username = '';

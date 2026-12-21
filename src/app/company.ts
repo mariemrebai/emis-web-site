@@ -7,6 +7,8 @@ export const COMPANY = {
   tel: '+216 36 43 37 04',
   fax: '+216 36 43 37 04',
   gsm: ['+216 58 42 22 66', '+216 25 25 22 66'],
+  // Horaires du bureau (téléphone fixe), une ligne par période ; en dehors : mobiles pour les urgences
+  hours: 'Lundi – vendredi : 8h – 17h\nSamedi : 8h – 15h',
   email: 'direction.emis@gmail.com',
   // Téléphones, email, adresse et réseaux sociaux : modifiables dans l'admin (/admin/coordonnees).
   // Les valeurs ci-dessus servent de départ et de secours.
@@ -25,7 +27,7 @@ export const COMPANY = {
    une version de remplacement.
    ------------------------------------------------------------------ */
 export const IMAGES = {
-  logo: 'images/logo.jpg', // logo EMIS (PNG ou SVG, fond transparent de préférence)
+  logo: 'images/logo.png?v=2', // logo EMIS (PNG ou SVG, fond transparent de préférence)
   hero: 'images/hero.jpg', // grande photo d'accueil (paysage, au moins 1920 px de large)
   etudes: '',      // photo bureau d'études / plans / schémas
   societe: '',     // photo de l'équipe ou des locaux

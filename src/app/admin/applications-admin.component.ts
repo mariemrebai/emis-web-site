@@ -78,9 +78,12 @@ import { downloadCsv } from './csv';
             <dt>CV</dt>
             <dd>
               @if (a.cv_file) { <button type="button" class="b b-line b-sm" (click)="openCv(a)">Ouvrir le CV ({{ a.cv_name }})</button> }
-              @if (a.cv_link) { <a [href]="a.cv_link" target="_blank" rel="noopener noreferrer">{{ a.cv_link }}</a> }
-              @if (!a.cv_file && !a.cv_link) { <span class="muted">Non fourni</span> }
+              @else { <span class="muted">Non fourni</span> }
             </dd>
+            @if (a.cv_link) {
+              <dt>LinkedIn</dt>
+              <dd><a [href]="a.cv_link" target="_blank" rel="noopener noreferrer">{{ a.cv_link }}</a></dd>
+            }
           </dl>
 
           @if (a.message) {
@@ -237,8 +240,8 @@ export class ApplicationsAdminComponent {
 
   exportCsv() {
     downloadCsv('candidatures-emis.csv',
-      ['Date', 'Nom', 'Email', 'Téléphone', 'Poste', 'Type', 'Formation', 'Période', 'Statut', 'Notes'],
-      this.filtered().map((a) => [this.dateTime(a.created_at), a.name, a.email, a.phone, a.offer_title, a.type, a.education, a.period, this.labels[a.status], a.notes]));
+      ['Date', 'Nom', 'Email', 'Téléphone', 'Poste', 'Type', 'Formation', 'Période', 'LinkedIn', 'Statut', 'Notes'],
+      this.filtered().map((a) => [this.dateTime(a.created_at), a.name, a.email, a.phone, a.offer_title, a.type, a.education, a.period, a.cv_link, this.labels[a.status], a.notes]));
   }
 
   date(d: string) { return toDate(d).toLocaleDateString('fr-FR'); }

@@ -8,6 +8,8 @@ const config = require('./config');
 const db = require('./db');
 const { checkCredentials, createToken, requireAdmin, setSecret } = require('./auth');
 const { HttpError, bad, str, intId, ah } = require('./http');
+const { setupPush, pushAll, registerPush } = require('./push');
+const { sendCopy } = require('./mailer');
 
 const app = express();
 app.disable('x-powered-by');
@@ -37,35 +39,45 @@ function rateLimit(max, minutes) {
   };
 }
 
-/** Copie par email via FormSubmit, sans bloquer la réponse. */
-function notify(endpoint, payload) {
-  if (!endpoint) return;
-  fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ _template: 'table', _captcha: 'false', ...payload }),
-  }).catch((e) => console.warn('Notification email non envoyée :', e.message));
-}
-
-/* ------------------------------------- envoi des CV (gardés en base, table files) */
-const CV_TYPES = {
+/* ---------------------- fichiers envoyés : CV et cahiers des charges (table files) */
+const DOC_TYPES = {
   '.pdf': 'application/pdf',
   '.doc': 'application/msword',
   '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png',
 };
-const cvUpload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 20 },
-  fileFilter: (req, file, cb) => {
-    const type = CV_TYPES[path.extname(file.originalname).toLowerCase()];
-    if (!type) return cb(new HttpError(400, 'Format de CV accepté : PDF, Word, JPG ou PNG.'));
-    file.mimetype = type; // on ne fait pas confiance au type annoncé par le navigateur
-    cb(null, true);
-  },
-});
-const withCv = (req, res, next) => cvUpload.single('cv')(req, res, (err) =>
-  next(err?.code === 'LIMIT_FILE_SIZE' ? new HttpError(400, 'Le CV ne doit pas dépasser 5 Mo.') : err));
+const SPEC_TYPES = {
+  ...DOC_TYPES,
+  '.xls': 'application/vnd.ms-excel',
+  '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  '.zip': 'application/zip',
+};
+
+/** Accepte un seul fichier `field`, d'un des types `types`, d'au plus `maxMb` Mo. */
+function fileUpload(field, types, maxMb, label) {
+  const upload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: maxMb * 1024 * 1024, files: 1, fields: 20 },
+    fileFilter: (req, file, cb) => {
+      const type = types[path.extname(file.originalname).toLowerCase()];
+      if (!type) return cb(new HttpError(400, `Format de ${label} non accepté (${Object.keys(types).join(', ')}).`));
+      file.mimetype = type; // on ne fait pas confiance au type annoncé par le navigateur
+      cb(null, true);
+    },
+  });
+  return (req, res, next) => upload.single(field)(req, res, (err) =>
+    next(err?.code === 'LIMIT_FILE_SIZE' ? new HttpError(400, `Le ${label} ne doit pas dépasser ${maxMb} Mo.`) : err));
+}
+const withCv = fileUpload('cv', DOC_TYPES, 5, 'CV');
+const withSpec = fileUpload('cahier', SPEC_TYPES, 10, 'cahier des charges');
+
+/** Envoie un fichier de la table files en téléchargement. */
+function sendFile(res, file, name) {
+  res.attachment(name || file.name || 'fichier');
+  res.set('Content-Type', file.mime);
+  res.set('Cache-Control', 'private, no-store');
+  res.send(file.data);
+}
 
 /* ============================================================ API PUBLIQUE */
 const OFFER_PUBLIC = 'id, type, title, place, duration, description, profile, created_at';
@@ -95,7 +107,8 @@ app.post('/api/applications', rateLimit(10, 15), withCv, ah(async (req, res) => 
     cv_name: req.file ? str(req.file.originalname, 200) : '',
   };
   if (!a.name || !EMAIL_RE.test(a.email) || !a.phone || !a.education) bad('Champs obligatoires manquants ou invalides.');
-  if (a.cv_link && !/^https?:\/\//i.test(a.cv_link)) bad('Le lien du CV doit commencer par http(s)://');
+  if (!req.file) bad('Joignez votre CV.');
+  if (a.cv_link && !/^https?:\/\/([a-z0-9-]+\.)?linkedin\.com\/\S*$/i.test(a.cv_link)) bad('Le lien doit être l’adresse de votre profil LinkedIn.');
 
   const id = await db.tx(async (q) => {
     const cvFile = req.file ? await db.saveFile(q, 'cv', req.file) : '';
@@ -104,37 +117,63 @@ app.post('/api/applications', rateLimit(10, 15), withCv, ah(async (req, res) => 
       [a.offer_id, a.offer_title, a.type, a.name, a.email, a.phone, a.education, a.period, a.cv_link, cvFile, a.cv_name, a.message])).id;
   });
 
-  notify(config.NOTIFY_RECRUTEMENT, {
-    _subject: `Candidature ${a.type} – ${a.offer_title} – ${a.name}`,
-    Poste: a.offer_title, Recherche: a.type, Nom: a.name, email: a.email, Téléphone: a.phone,
-    Formation: a.education, ...(a.type === 'Stage' ? { 'Période de stage': a.period || 'Non précisée' } : {}),
-    CV: req.file ? 'Fichier joint (à consulter dans l’espace admin)' : a.cv_link || 'Non fourni',
-    Motivation: a.message || 'Non fournie',
+  sendCopy('recrutement', {
+    subject: `Candidature ${a.type} – ${a.offer_title} – ${a.name}`,
+    replyTo: a.email,
+    file: req.file,
+    fields: {
+      Poste: a.offer_title, Recherche: a.type, Nom: a.name, Email: a.email, Téléphone: a.phone,
+      Formation: a.education, ...(a.type === 'Stage' ? { 'Période de stage': a.period || 'Non précisée' } : {}),
+      CV: req.file ? `${a.cv_name} (en pièce jointe)` : 'Non fourni',
+      LinkedIn: a.cv_link || 'Non fourni',
+      Motivation: a.message || 'Non fournie',
+    },
+  });
+  pushAll({
+    title: `Nouvelle candidature · ${a.type}`,
+    body: `${a.name} – ${a.offer_title}`,
+    url: `/admin/candidatures?id=${id}`, tag: `candidature-${id}`,
   });
   res.status(201).json({ ok: true, id });
 }));
 
-app.post('/api/quotes', rateLimit(10, 15), ah(async (req, res) => {
+app.post('/api/quotes', rateLimit(10, 15), withSpec, ah(async (req, res) => {
   const b = req.body || {};
   if (str(b.site)) return res.status(201).json({ ok: true }); // robot
   const q = {
     name: str(b.name, 120), company: str(b.company, 160), phone: str(b.phone, 40), email: str(b.email, 160),
     sector: str(b.sector, 80), service: str(b.service, 120), location: str(b.location, 160),
     deadline: str(b.deadline, 80), message: str(b.message, 4000),
+    spec_name: req.file ? str(req.file.originalname, 200) : '',
+    kind: b.kind === 'consultation' ? 'consultation' : 'devis',
   };
-  if (!q.name || !q.phone || q.message.length < 10) bad('Champs obligatoires manquants.');
+  if (!q.name || !q.phone) bad('Champs obligatoires manquants.');
+  if (!q.message && !req.file) bad('Décrivez votre besoin ou joignez votre cahier des charges.');
   if (q.email && !EMAIL_RE.test(q.email)) bad('Adresse email invalide.');
 
-  const { id } = await db.one(`INSERT INTO quotes (name, company, phone, email, sector, service, location, deadline, message)
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
-    [q.name, q.company, q.phone, q.email, q.sector, q.service, q.location, q.deadline, q.message]);
-  const ref = `D-${String(id).padStart(4, '0')}`;
+  const id = await db.tx(async (t) => {
+    const specFile = req.file ? await db.saveFile(t, 'cahier', req.file) : '';
+    return (await t.one(`INSERT INTO quotes (kind, name, company, phone, email, sector, service, location, deadline, message, spec_file, spec_name)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id`,
+      [q.kind, q.name, q.company, q.phone, q.email, q.sector, q.service, q.location, q.deadline, q.message, specFile, q.spec_name])).id;
+  });
+  const ref = `${q.kind === 'consultation' ? 'C' : 'D'}-${String(id).padStart(4, '0')}`;
 
-  notify(config.NOTIFY_DEVIS, {
-    _subject: `Demande de devis ${ref} – ${q.service || 'site EMIS'} – ${q.name}`,
-    Référence: ref, Nom: q.name, Société: q.company || '—', Téléphone: q.phone, email: q.email || 'non renseigné',
-    Secteur: q.sector || '—', Service: q.service || 'Non précisé', Lieu: q.location || '—', Délai: q.deadline || '—',
-    Message: q.message,
+  sendCopy('devis', {
+    subject: `Demande de ${q.kind === 'consultation' ? 'consultation' : 'devis'} ${ref} – ${q.service || 'site EMIS'} – ${q.name}`,
+    replyTo: q.email,
+    file: req.file,
+    fields: {
+      Référence: ref, Nom: q.name, Société: q.company || '—', Téléphone: q.phone, Email: q.email || 'non renseigné',
+      Secteur: q.sector || '—', Service: q.service || 'Non précisé', Lieu: q.location || '—', Délai: q.deadline || '—',
+      Message: q.message || '—',
+      'Cahier des charges': req.file ? `${q.spec_name} (en pièce jointe)` : 'Non joint',
+    },
+  });
+  pushAll({
+    title: q.kind === 'consultation' ? `Nouvelle consultation ${ref}` : `Nouvelle demande de devis ${ref}`,
+    body: [q.name, q.company, q.service].filter(Boolean).join(' – ') + (req.file ? ' 📎' : ''),
+    url: `/admin/devis?id=${id}`, tag: `devis-${id}`,
   });
   res.status(201).json({ ok: true, ref });
 }));
@@ -165,7 +204,7 @@ admin.get('/stats', ah(async (req, res) => {
   res.json({
     ...counts,
     recentApplications: await db.all('SELECT id, name, offer_title, status, created_at FROM applications ORDER BY id DESC LIMIT 5'),
-    recentQuotes: await db.all('SELECT id, name, company, service, status, created_at FROM quotes ORDER BY id DESC LIMIT 5'),
+    recentQuotes: await db.all('SELECT id, kind, name, company, service, status, created_at FROM quotes ORDER BY id DESC LIMIT 5'),
   });
 }));
 
@@ -222,10 +261,7 @@ admin.get('/applications/:id/cv', ah(async (req, res) => {
   const a = await db.one('SELECT cv_file, cv_name FROM applications WHERE id = $1', [intId(req.params.id)]);
   const file = a?.cv_file && (await db.getFile(a.cv_file, 'cv'));
   if (!file) throw new HttpError(404, 'CV introuvable.');
-  res.attachment(a.cv_name || file.name || 'cv');
-  res.set('Content-Type', file.mime);
-  res.set('Cache-Control', 'private, no-store');
-  res.send(file.data);
+  sendFile(res, file, a.cv_name);
 }));
 
 admin.delete('/applications/:id', ah(async (req, res) => {
@@ -252,13 +288,24 @@ admin.patch('/quotes/:id', ah(async (req, res) => {
   res.json(await db.one('UPDATE quotes SET status = $1, notes = $2, amount = $3 WHERE id = $4 RETURNING *', [status, notes, amount, cur.id]));
 }));
 
+admin.get('/quotes/:id/cahier', ah(async (req, res) => {
+  const d = await db.one('SELECT spec_file, spec_name FROM quotes WHERE id = $1', [intId(req.params.id)]);
+  const file = d?.spec_file && (await db.getFile(d.spec_file, 'cahier'));
+  if (!file) throw new HttpError(404, 'Cahier des charges introuvable.');
+  sendFile(res, file, d.spec_name);
+}));
+
 admin.delete('/quotes/:id', ah(async (req, res) => {
-  await db.run('DELETE FROM quotes WHERE id = $1', [intId(req.params.id)]);
+  await db.tx(async (q) => {
+    const d = await q.one('DELETE FROM quotes WHERE id = $1 RETURNING spec_file', [intId(req.params.id)]);
+    if (d) await db.deleteFile(q, d.spec_file);
+  });
   res.status(204).end();
 }));
 
 /* --- Contenu du site : coordonnées, secteurs, références --- */
 require('./content').register(app, admin);
+registerPush(admin);
 
 app.use('/api/admin', admin);
 app.use('/api', (req, res) => res.status(404).json({ error: 'Route inconnue.' }));
@@ -266,7 +313,7 @@ app.use('/api', (req, res) => res.status(404).json({ error: 'Route inconnue.' })
 /* ===================================================== SITE ANGULAR COMPILÉ */
 if (fs.existsSync(config.STATIC_DIR)) {
   app.use(express.static(config.STATIC_DIR, { index: false, maxAge: '7d', setHeaders: (res, p) => {
-    if (p.endsWith('.html')) res.set('Cache-Control', 'no-cache');
+    if (p.endsWith('.html') || p.endsWith('push-sw.js') || p.endsWith('.webmanifest')) res.set('Cache-Control', 'no-cache');
   } }));
   // Toutes les autres adresses (/offres, /devis, /admin…) renvoient l'application Angular
   app.get('*', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(config.STATIC_DIR, 'index.html')));
@@ -286,6 +333,7 @@ app.use((err, req, res, next) => {
   try {
     await db.init();
     setSecret(await db.sessionSecret());
+    await setupPush();
   } catch (e) {
     const refused = e.code === 'ECONNREFUSED' || e.errors?.some((x) => x.code === 'ECONNREFUSED');
     console.error('\n✖  Connexion à PostgreSQL impossible :', refused ? 'aucun serveur PostgreSQL ne répond à cette adresse.' : e.message || e.code);

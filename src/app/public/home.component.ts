@@ -1,6 +1,7 @@
 import { Component, afterNextRender, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ContactComponent } from './contact.component';
+import { ContactInfosComponent } from './contact-infos.component';
 import { IconComponent } from './icon.component';
 import { OffersTeaserComponent } from './offers-teaser.component';
 import { ProcessComponent } from './process.component';
@@ -11,7 +12,7 @@ import { SiteService } from '../core/site.service';
 
 @Component({
   selector: 'app-home',
-  imports: [ContactComponent, IconComponent, OffersTeaserComponent, ProcessComponent, RealisationsComponent, ReferencesComponent, RouterLink],
+  imports: [ContactComponent, ContactInfosComponent, IconComponent, OffersTeaserComponent, ProcessComponent, RealisationsComponent, ReferencesComponent, RouterLink],
   templateUrl: './home.component.html',
   styleUrl: './home.component.css',
 })
@@ -26,7 +27,6 @@ export class HomeComponent {
   readonly values = VALUES;
   get referenceCount() { return this.site.references().length; }
   readonly year = new Date().getFullYear();
-  get mapsUrl() { return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(this.company.address); }
 
   constructor() {
     // Apparition douce des blocs au défilement

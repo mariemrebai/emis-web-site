@@ -40,8 +40,11 @@ export interface Application {
 
 export type QuoteStatus = 'nouveau' | 'en_cours' | 'envoye' | 'accepte' | 'refuse';
 
+export type QuoteKind = 'devis' | 'consultation';
+
 export interface Quote {
   id: number;
+  kind: QuoteKind;
   name: string;
   company: string;
   phone: string;
@@ -51,6 +54,8 @@ export interface Quote {
   location: string;
   deadline: string;
   message: string;
+  spec_file: string; // cahier des charges joint ('' si aucun)
+  spec_name: string;
   status: QuoteStatus;
   amount: string;
   notes: string;
@@ -66,7 +71,7 @@ export interface Stats {
   quotesNew: number;
   quotesOpen: number;
   recentApplications: Pick<Application, 'id' | 'name' | 'offer_title' | 'status' | 'created_at'>[];
-  recentQuotes: Pick<Quote, 'id' | 'name' | 'company' | 'service' | 'status' | 'created_at'>[];
+  recentQuotes: Pick<Quote, 'id' | 'kind' | 'name' | 'company' | 'service' | 'status' | 'created_at'>[];
 }
 
 export const APPLICATION_STATUS: Record<ApplicationStatus, string> = {
@@ -91,6 +96,7 @@ export function toDate(value: string): Date {
   return new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(value) ? value : value.replace(' ', 'T') + 'Z');
 }
 
-export function quoteRef(id: number) {
-  return 'D-' + String(id).padStart(4, '0');
+/** Référence affichée : D-0012 pour un devis, C-0012 pour une consultation. */
+export function quoteRef(q: Pick<Quote, 'id' | 'kind'>) {
+  return (q.kind === 'consultation' ? 'C-' : 'D-') + String(q.id).padStart(4, '0');
 }

@@ -14,8 +14,8 @@ import { SiteService } from '../core/site.service';
     <header class="top" [class.scrolled]="scrolled()">
       <div class="wrap top-in">
         <a class="brand" routerLink="/" fragment="accueil" (click)="closeMenu()" aria-label="EMIS, accueil">
-          @if (images.logo) {
-            <img class="brand-logo" [src]="images.logo" alt="EMIS" />
+          @if (site.logo()) {
+            <img class="brand-logo" [src]="site.logo()" alt="EMIS" />
           } @else {
             <span class="brand-mark" aria-hidden="true"><app-icon name="bolt" [size]="20" /></span>
             <span class="brand-name">EMIS</span>
@@ -30,6 +30,7 @@ import { SiteService } from '../core/site.service';
             <a routerLink="/" [fragment]="l.id" (click)="closeMenu()">{{ l.label }}</a>
           }
           <a routerLink="/offres" routerLinkActive="active" (click)="closeMenu()">Recrutement</a>
+          <a routerLink="/contact" routerLinkActive="active" (click)="closeMenu()">Contact</a>
           <a class="nav-cta" routerLink="/devis" (click)="closeMenu()">Demander un devis</a>
         </nav>
       </div>
@@ -42,8 +43,8 @@ import { SiteService } from '../core/site.service';
     <footer class="foot">
       <div class="wrap foot-grid">
         <div>
-          @if (images.logo) {
-            <img class="foot-logo" [src]="images.logo" alt="EMIS" />
+          @if (site.logo()) {
+            <img class="foot-logo" [src]="site.logo()" alt="EMIS" />
           } @else {
             <p class="foot-brand"><app-icon name="bolt" [size]="20" /> EMIS</p>
           }
@@ -60,6 +61,7 @@ import { SiteService } from '../core/site.service';
           }
         </div>
         <nav aria-label="Plan du site">
+          <p class="foot-title">Plan du site</p>
           <a routerLink="/" fragment="a-propos">À propos</a>
           <a routerLink="/" fragment="metiers">Métiers</a>
           <a routerLink="/" fragment="etudes">Études</a>
@@ -67,9 +69,10 @@ import { SiteService } from '../core/site.service';
           <a routerLink="/" fragment="references">Références</a>
           <a routerLink="/offres">Stage & recrutement</a>
           <a routerLink="/devis">Demande de devis</a>
-          <a routerLink="/" fragment="contact">Contact</a>
+          <a routerLink="/contact">Contact</a>
         </nav>
         <div>
+          <p class="foot-title">Nous joindre</p>
           <p><a [href]="tel(company.tel)">{{ company.tel }}</a></p>
           <p><a [href]="'mailto:' + company.email">{{ company.email }}</a></p>
           <p>{{ company.address }}</p>
@@ -89,7 +92,7 @@ import { SiteService } from '../core/site.service';
   styleUrl: './layout.component.css',
 })
 export class PublicLayoutComponent {
-  private site = inject(SiteService);
+  readonly site = inject(SiteService);
   get company() { return this.site.company(); }
   readonly images = IMAGES;
   readonly year = new Date().getFullYear();

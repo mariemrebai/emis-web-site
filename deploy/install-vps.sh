@@ -133,6 +133,17 @@ ok "Service activé (il démarrera au premier envoi du site avec deploy.sh)"
 
 # -----------------------------------------------------------------------------
 step "8/9  Nginx, pare-feu et mises à jour automatiques"
+# Adresses autorisées pour l'espace admin : créé une seule fois, jamais écrasé ensuite
+if [[ ! -f /etc/nginx/emis-admin-access.conf ]]; then
+  cat > /etc/nginx/emis-admin-access.conf <<'EOF'
+# Qui peut ouvrir l'espace admin (/admin) ?
+# Pour le réserver au bureau : remplacez « allow all; » par
+#     allow 102.173.144.160;   # adresse publique du bureau
+#     deny all;
+# puis : nginx -t && systemctl reload nginx
+allow all;
+EOF
+fi
 sed "s/__DOMAIN__/$DOMAIN/g" "$HERE/nginx-emis.conf" > /etc/nginx/sites-available/emis
 ln -sfn /etc/nginx/sites-available/emis /etc/nginx/sites-enabled/emis
 rm -f /etc/nginx/sites-enabled/default

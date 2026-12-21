@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { AdminOffer, Application, Quote, Stats } from './models';
-import { ClientRef, Contact, Sector } from './site.service';
+import { Brand, ClientRef, Contact, Sector } from './site.service';
 
 export type OfferInput = Pick<AdminOffer, 'type' | 'title' | 'place' | 'duration' | 'description' | 'profile'> & { published: boolean };
 
@@ -31,11 +31,19 @@ export class AdminService {
   updateQuote(id: number, patch: Partial<Pick<Quote, 'status' | 'notes' | 'amount'>>) {
     return firstValueFrom(this.http.patch<Quote>(`${this.base}/quotes/${id}`, patch));
   }
+  cahier(id: number) { return firstValueFrom(this.http.get(`${this.base}/quotes/${id}/cahier`, { responseType: 'blob' })); }
   deleteQuote(id: number) { return firstValueFrom(this.http.delete<void>(`${this.base}/quotes/${id}`)); }
 
   /* --- Contenu du site --- */
   contact() { return firstValueFrom(this.http.get<Contact>(`${this.base}/contact`)); }
   saveContact(c: Contact) { return firstValueFrom(this.http.put<Contact>(`${this.base}/contact`, c)); }
+  brand() { return firstValueFrom(this.http.get<Brand>(`${this.base}/brand`)); }
+  setBrand(which: 'logo' | 'icon', file: File) {
+    const data = new FormData();
+    data.append('logo', file);
+    return firstValueFrom(this.http.put<Brand>(`${this.base}/brand/${which}`, data));
+  }
+  resetBrand(which: 'logo' | 'icon') { return firstValueFrom(this.http.delete<Brand>(`${this.base}/brand/${which}`)); }
 
   sectors() { return firstValueFrom(this.http.get<Sector[]>(`${this.base}/sectors`)); }
   createSector(s: Sector) { return firstValueFrom(this.http.post<Sector>(`${this.base}/sectors`, s)); }

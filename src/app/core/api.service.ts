@@ -12,19 +12,6 @@ export function errorMessage(e: unknown, fallback = 'Une erreur est survenue.'):
   return fallback;
 }
 
-export interface QuoteRequest {
-  name: string;
-  company: string;
-  phone: string;
-  email: string;
-  sector: string;
-  service: string;
-  location: string;
-  deadline: string;
-  message: string;
-  site: string; // piège à robots
-}
-
 /** API publique du site (offres, candidatures, devis). */
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -36,7 +23,8 @@ export class ApiService {
     return firstValueFrom(this.http.post<{ ok: boolean }>('/api/applications', data));
   }
 
-  sendQuote(data: QuoteRequest) {
+  /** Champs du formulaire de devis, plus le fichier `cahier` (cahier des charges) s'il y en a un. */
+  sendQuote(data: FormData) {
     return firstValueFrom(this.http.post<{ ok: boolean; ref?: string }>('/api/quotes', data));
   }
 }
